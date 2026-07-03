@@ -1,0 +1,214 @@
+-- Netflix Data Analysis using SQL
+-- Solutions of 15 business problems
+-- 1. Count the number of Movies vs TV Shows
+
+SELECT
+	*
+FROM
+	NETFLIX;
+
+SELECT
+	TYPE,
+	COUNT(*) AS TOTAL_COUNT
+FROM
+	NETFLIX
+GROUP BY
+	TYPE;
+
+-- 2.Find the most common rating for movies and TV shows
+
+SELECT
+	*
+FROM
+	NETFLIX;
+
+SELECT
+	TYPE,
+	RATING
+FROM
+	(
+		SELECT
+			TYPE,
+			RATING,
+			COUNT(*),
+			RANK() OVER(PARTITION BY TYPE ORDER BY COUNT(*) DESC) AS RANKING
+		FROM
+			NETFLIX
+		GROUP BY
+			1,
+			2
+	) AS T1
+WHERE
+	RANKING = 1;
+
+-- 3.List all movies released in a specific year (e.g., 2020)
+
+SELECT
+	*
+FROM
+	NETFLIX
+WHERE
+	TYPE = 'Movie'
+	AND RELEASE_YEAR = 2020;
+
+-- 4.Find the top 5 countries with the most content on Netflix
+
+SELECT
+	UNNEST(STRING_TO_ARRAY(COUNTRY,
+	',')) AS NEW_COUNTRY,
+	COUNT(SHOW_ID) AS TOTAL_CONTENT
+FROM
+	NETFLIX
+GROUP BY
+	1
+ORDER BY
+	2 DESC LIMIT 5;
+
+-- 5. Identify the longest movie
+
+SELECT
+	*
+FROM
+	NETFLIX;
+
+SELECT
+	TITLE,
+	CAST(REPLACE(DURATION,
+	' min',
+	'') AS INTEGER) AS DURATION_MINUTES
+FROM
+	NETFLIX
+WHERE
+	TYPE='Movie'
+	AND DURATION IS NOT NULL
+ORDER BY
+	DURATION_MINUTES DESC LIMIT 1;
+
+-- 6. Find content added in the last 5 years
+
+SELECT
+	*
+FROM
+	NETFLIX
+WHERE
+	TO_DATE(DATE_ADDED, 'Month DD, YYYY') >= CURRENT_DATE - INTERVAL '5 years';
+
+-- 7. Find the number of Movies and TV Shows released each year
+
+SELECT
+	RELEASE_YEAR,
+	TYPE,
+	COUNT(*)     AS TOTAL
+FROM
+	NETFLIX
+GROUP BY
+	RELEASE_YEAR,
+	TYPE
+ORDER BY
+	RELEASE_YEAR;
+
+-- 8.Find directors who have directed the most content
+
+SELECT
+	DIRECTOR,
+	COUNT(*) AS TOTAL_TITLES
+FROM
+	NETFLIX
+WHERE
+	DIRECTOR IS NOT NULL
+GROUP BY
+	DIRECTOR
+ORDER BY
+	TOTAL_TITLES DESC LIMIT 10;
+
+-- 9.Find actors who appeared in the most Netflix titles
+
+SELECT
+	TRIM(ACTOR) AS ACTOR,
+	COUNT(*) AS APPEARANCES
+FROM
+	NETFLIX,
+	LATERAL UNNEST(STRING_TO_ARRAY(CASTS,
+	',')) AS ACTOR
+GROUP BY
+	ACTOR
+ORDER BY
+	APPEARANCES DESC LIMIT 10;
+
+-- 10.Find the average movie duration.
+
+SELECT
+	ROUND( AVG( CAST(REPLACE(DURATION, ' min', '') AS INTEGER) ), 2 ) AS AVERAGE_DURATION
+FROM
+	NETFLIX
+WHERE
+	TYPE = 'Movie';
+
+-- 11.Find the year with the highest number of releases
+
+SELECT
+	RELEASE_YEAR,
+	COUNT(*) AS TOTAL_TITLES
+FROM
+	NETFLIX
+GROUP BY
+	RELEASE_YEAR
+ORDER BY
+	TOTAL_TITLES DESC LIMIT 1;
+
+-- 12.Find all TV Shows with more than 5 seasons
+
+SELECT
+	TITLE,
+	CAST( REPLACE( REPLACE(DURATION, ' Seasons', ''), ' Season', '' ) AS INTEGER ) AS SEASONS
+FROM
+	NETFLIX
+WHERE
+	TYPE = 'TV Show'
+	AND CAST( REPLACE( REPLACE(DURATION, ' Seasons', ''), ' Season', '' ) AS INTEGER ) > 5
+ORDER BY
+	SEASONS DESC;
+
+-- 13.Find the top 10 genres on Netflix
+
+SELECT
+	TRIM(GENRE) AS GENRE,
+	COUNT(*) AS TOTAL_TITLES
+FROM
+	NETFLIX,
+	LATERAL UNNEST(STRING_TO_ARRAY(LISTED_IN,
+	',')) AS GENRE
+GROUP BY
+	GENRE
+ORDER BY
+	TOTAL_TITLES DESC LIMIT 10;
+
+-- 14.Find directors who have directed both Movies and TV Shows
+
+SELECT
+	DIRECTOR,
+	COUNT(DISTINCT TYPE) AS CONTENT_TYPES
+FROM
+	NETFLIX
+WHERE
+	DIRECTOR IS NOT NULL
+GROUP BY
+	DIRECTOR
+HAVING
+	COUNT(DISTINCT TYPE) = 2;
+
+-- 15.Find the most popular genre on Netflix
+
+SELECT
+	TRIM(GENRE) AS GENRE,
+	COUNT(*) AS TOTAL_TITLES
+FROM
+	NETFLIX,
+	LATERAL UNNEST(STRING_TO_ARRAY(LISTED_IN,
+	',')) AS GENRE
+GROUP BY
+	GENRE
+ORDER BY
+	TOTAL_TITLES DESC LIMIT 1;
+
+-- End of reports
